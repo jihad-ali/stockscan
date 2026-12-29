@@ -48,6 +48,7 @@ export type Config = {
   prefix: string;
   format: string;
   brands: string;
+  customBrands?: boolean;
   categories: string;
   colors: string;
   required: string[];
@@ -131,6 +132,7 @@ export type Commit = (
 export const uid = () => crypto.randomUUID() as string;
 const range = (a: number, b: number) =>
   Array.from({ length: b - a + 1 }, (_, i) => a + i).join(",");
+export const presetBrands = ["Nike", "Skechers", "Puma", "Adidas"];
 export const defaults: Config = {
   name: "",
   owner: "",
@@ -145,7 +147,8 @@ export const defaults: Config = {
   kids: range(18, 38),
   prefix: "",
   format: "{model}-{color}-{size}",
-  brands: "",
+  brands: presetBrands.join(","),
+  customBrands: true,
   categories:
     "Sneakers,Running,Casual,Formal,Boots,Sandals,Slippers,Sports,Other",
   colors: "أسود,أبيض,رمادي,بيج,بني,كحلي,أزرق,أحمر,أخضر,وردي,متعدد الألوان",
@@ -237,7 +240,7 @@ export const requirements = {
   color: "اللون",
   size: "النمرة",
   sku: "SKU",
-  brand: "الشركة",
+  brand: "الماركة",
   category: "التصنيف",
   price: "سعر البيع",
   image: "الصورة",
@@ -298,4 +301,21 @@ export class ScanLock {
     this.busy = true;
     return true;
   }
+}
+
+export function brandOptions(
+  settings: Pick<Config, "brands" | "customBrands">,
+  current = "",
+) {
+  const names = split(settings.brands || "");
+  const options = settings.customBrands ? names : [...presetBrands, ...names];
+  const seen = new Set<string>();
+  const list = options.filter((x) => {
+    const key = x.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (current && !list.includes(current)) list.push(current);
+  return list;
 }

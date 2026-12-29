@@ -17,6 +17,7 @@ import {
   Product,
   Variant,
   defaults,
+  brandOptions,
   requirements,
   amount,
   sku,
@@ -42,6 +43,12 @@ export function Preferences({
   remove: () => void;
   go: Nav;
 }) {
+  const [names, changeNames] = useState(() => brandOptions(config || defaults));
+  const cleaned = names.map((x) => x.trim()).filter(Boolean);
+  const invalid =
+    !cleaned.length ||
+    cleaned.some((x) => /[,،]/.test(x)) ||
+    new Set(cleaned.map((x) => x.toLowerCase())).size !== cleaned.length;
   const [v, V] = useState(config || defaults),
     sb = useClient();
   const fields = (labels: Partial<Record<keyof Config, string>>) => (
@@ -93,6 +100,44 @@ export function Preferences({
             <B onClick={() => go(6)}>النسخ الاحتياطي والتصدير</B>
           </article>
           <article>
+            <h2>الماركات</h2>
+            <p>
+              عدّل الأسماء أو أضف ماركة، ثم اضغط «حفظ المتجر». المنتجات السابقة
+              تحتفظ بأسمائها.
+            </p>
+            {names.map((name, i) => (
+              <div className="row" key={i}>
+                <input
+                  aria-label={"ماركة " + (i + 1)}
+                  value={name}
+                  dir="auto"
+                  placeholder="اسم الماركة"
+                  maxLength={120}
+                  onChange={(e) =>
+                    changeNames(
+                      names.map((x, j) => (j === i ? e.target.value : x)),
+                    )
+                  }
+                />
+                <B
+                  aria-label={"حذف " + name}
+                  variant="destructive"
+                  onClick={() => changeNames(names.filter((_, j) => j !== i))}
+                >
+                  <Trash2 />
+                </B>
+              </div>
+            ))}
+            <B onClick={() => changeNames([...names, ""])}>
+              <Plus /> إضافة ماركة
+            </B>
+            {invalid && (
+              <p role="alert">
+                أدخل ماركة واحدة على الأقل، بدون تكرار أو فواصل.
+              </p>
+            )}
+          </article>
+          <article>
             <h2>المقاسات والأصناف</h2>
             <p>
               افصل القيم بفواصل. متغيرات SKU المتاحة{" "}
@@ -104,7 +149,7 @@ export function Preferences({
               kids: "أطفال",
               prefix: "بادئة SKU",
               format: "صيغة SKU",
-              brands: "الشركات",
+
               colors: "الألوان",
               categories: "التصنيفات",
               location: "اسم موقع Shopify بالضبط",
@@ -175,9 +220,12 @@ export function Preferences({
       <footer>
         <B
           variant="default"
-          disabled={!v.name.trim() || !v.currency.trim() || !v.format.trim()}
+          disabled={
+            invalid || !v.name.trim() || !v.currency.trim() || !v.format.trim()
+          }
           onClick={() => {
-            if (!document.querySelector("progress")) save(v);
+            if (!document.querySelector("progress"))
+              save({ ...v, brands: cleaned.join(","), customBrands: true });
             else alert("انتظر اكتمال رفع الصور");
           }}
         >
@@ -317,7 +365,6 @@ export function Editor({
   return (
     <>
       {Object.entries({
-        brand: uniq([...products.map((x) => x.brand), ...split(cfg.brands)]),
         category: uniq([
           ...split(cfg.categories),
           ...products.map((x) => x.category),
@@ -336,7 +383,18 @@ export function Editor({
       ))}
       <article>
         <h2>بيانات الموديل</h2>
-        {fields({ brand: "الشركة", name: "اسم المنتج", model: "رقم الموديل" })}
+        <label>
+          الماركة
+          <select {...register("brand")}>
+            <option value="">اختر الماركة</option>
+            {brandOptions(cfg, initial.brand).map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </label>
+        {fields({ name: "اسم المنتج", model: "رقم الموديل" })}
         <details open={!quick}>
           <summary>التصنيف والتسعير</summary>
           {fields({

@@ -155,3 +155,23 @@ test("PostgreSQL transactions and two clients", async () => {
   await assert.rejects(pg.exec("update products set price=1"), /permission/);
   await pg.close();
 });
+
+import { brandOptions } from "../app/model";
+test("brand defaults for existing stores and custom per-store lists", () => {
+  assert.deepEqual(brandOptions({ brands: "" }), [
+    "Nike",
+    "Skechers",
+    "Puma",
+    "Adidas",
+  ]);
+  assert.deepEqual(brandOptions({ brands: "nike,ASICS" }), [
+    "Nike",
+    "Skechers",
+    "Puma",
+    "Adidas",
+    "ASICS",
+  ]);
+  const settings = { brands: "Puma,ASICS", customBrands: true };
+  assert.deepEqual(brandOptions(settings), ["Puma", "ASICS"]);
+  assert.deepEqual(brandOptions(settings, "Nike"), ["Puma", "ASICS", "Nike"]);
+});

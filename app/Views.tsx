@@ -306,7 +306,7 @@ export function Catalog({
             />
             {pick(
               "brand",
-              "الشركة",
+              "الماركة",
               ps.map((p) => p.brand),
             )}
             {pick(
@@ -382,7 +382,7 @@ export function Catalog({
                     if (v) bulk({ [k]: v });
                   }}
                 >
-                  {i ? "تغيير التصنيف" : "تغيير الشركة"}
+                  {i ? "تغيير التصنيف" : "تغيير الماركة"}
                 </B>
               ))}
               <B

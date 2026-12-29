@@ -110,7 +110,7 @@ export async function scan(
         (x) => x.id === d.product && !x.archived,
       );
       if (!model || (model.brand && !same(model.brand, d.brand)))
-        throw new Problem("راجع الشركة والموديل", 409);
+        throw new Problem("راجع الماركة والموديل", 409);
       p = { ...model, brand: model.brand || d.brand };
     }
     let v = p.variants.find(

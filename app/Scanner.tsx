@@ -427,7 +427,7 @@ export function Scanner({
                       />
                     )}
                     <div>
-                      <small>الشركة</small>
+                      <small>الماركة</small>
                       <strong>{chosen.p.brand || title(chosen.p)}</strong>
                     </div>
                     <div>

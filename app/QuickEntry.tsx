@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
-import { Product, Config, split, uniq, title } from "./model";
+import { Product, Config, brandOptions, split, uniq, title } from "./model";
 import { Button as B, Select } from "./ui";
 
 export function SaveCount({
@@ -51,14 +51,12 @@ function Pick({
   change,
   items,
   numeric = false,
-  locked = false,
 }: {
   label: string;
   value: string;
   change: (s: string) => void;
   items: string[];
   numeric?: boolean;
-  locked?: boolean;
 }) {
   return (
     <div className="pick">
@@ -66,17 +64,15 @@ function Pick({
         {label}
         <input
           dir="auto"
-          disabled={locked}
+
           autoComplete="off"
           inputMode={numeric ? "decimal" : "text"}
-          placeholder={
-            numeric ? "مثلاً 42" : label === "الشركة" ? "مثلاً Nike" : "مثلاً أسود"
-          }
+          placeholder={numeric ? "مثلاً 42" : "مثلاً أسود"}
           value={value}
           onChange={(e) => change(e.target.value)}
         />
       </label>
-      {!locked && !!items.length && (
+      {!!items.length && (
         <div className="choices">
           {items.map((x) => (
             <button
@@ -116,10 +112,8 @@ export function QuickEntry({
     [pid, P] = useState(model?.id || "");
   const chosen = products.find((p) => p.id === pid);
   const vs = products.flatMap((p) => p.variants);
-  const brands = uniq([
-    ...products.map((x) => x.brand),
-    ...split(config.brands),
-  ]);
+  const brands = brandOptions(config, chosen?.brand);
+  const selectedBrand = chosen?.brand || (brands.includes(brand) ? brand : "");
   const colors = uniq([
     ...(chosen?.variants || []).map((x) => x.color),
     ...vs.map((x) => x.color),
@@ -132,13 +126,23 @@ export function QuickEntry({
   ]);
   return (
     <>
-      <Pick
-        label="الشركة"
-        value={brand}
-        change={A}
-        items={brands}
-        locked={!!chosen?.brand}
-      />
+      <label className="pick">
+        الماركة
+        <select
+          value={selectedBrand}
+          disabled={!!chosen?.brand}
+          onChange={(e) => A(e.target.value)}
+        >
+          <option value="" disabled>
+            اختر الماركة
+          </option>
+          {brands.map((x) => (
+            <option key={x} value={x}>
+              {x}
+            </option>
+          ))}
+        </select>
+      </label>
       <Pick label="اللون" value={color} change={C} items={colors} />
       <Pick label="النمرة" numeric value={size} change={S} items={sizes} />
       {!model && !!products.length && (
@@ -162,11 +166,11 @@ export function QuickEntry({
         </details>
       )}
       <SaveCount
-        disabled={!brand.trim() || !color.trim() || !size.trim()}
+        disabled={!selectedBrand.trim() || !color.trim() || !size.trim()}
         save={(n) =>
           save(
             {
-              brand: brand.trim(),
+              brand: selectedBrand.trim(),
               color: color.trim(),
               size: size.trim(),
               product: pid || undefined,
