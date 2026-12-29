@@ -13,8 +13,15 @@ import {
 import { Problem } from "./db";
 
 const field = z.string().trim().min(1).max(120);
+const name = z.string().trim().max(240);
+const price = z
+  .string()
+  .trim()
+  .regex(/^(?:\d{1,12}(?:\.\d{1,2})?)?$/);
 const input = z.object({
   brand: field,
+  name: name.default(""),
+  price: price.default(""),
   color: field,
   size: field,
   barcode: z.string().trim().min(1).max(512),
@@ -69,11 +76,29 @@ export async function scan(
     const count = z
       .object({
         variant: z.uuid(),
+        edit: z
+          .object({ name, price, version: z.number().int().positive() })
+          .optional(),
         barcode: z.string().optional(),
         qty: z.number().int().positive(),
         session: z.uuid().optional(),
       })
       .parse(data);
+    if (count.edit) {
+      const current: Snapshot = (
+        await c.query("select read_stock($1) x", [store])
+      ).rows[0].x;
+      const model = current.products.find(
+        (p) => !p.archived && p.variants.some((v) => v.id === count.variant),
+      );
+      if (!model || model.version !== count.edit.version)
+        throw new Problem("تغيّرت بيانات البوت. أعد المسح قبل التعديل.", 409);
+      const v = model.variants.find((v) => v.id === count.variant)!;
+      model.name = count.edit.name;
+      if (v.price) v.price = count.edit.price;
+      else model.price = count.edit.price;
+      await apply(randomUUID(), "save", { ...model, shared: true });
+    }
     await apply(key, "count", count);
     return;
   }
@@ -101,7 +126,12 @@ export async function scan(
         "الباركود مستخدم. افتح الرمز من جديد واختر اللون والنمرة.",
         409,
       );
-    let p: Product = { ...blank(), brand: d.brand };
+    let p: Product = {
+      ...blank(),
+      name: d.name,
+      price: d.price,
+      brand: d.brand,
+    };
     if (d.product) {
       const current: Snapshot = (
         await c.query("select read_stock($1) x", [store])
@@ -111,7 +141,12 @@ export async function scan(
       );
       if (!model || (model.brand && !same(model.brand, d.brand)))
         throw new Problem("راجع الماركة والموديل", 409);
-      p = { ...model, brand: model.brand || d.brand };
+      p = {
+        ...model,
+        name: model.name || d.name,
+        price: model.price || d.price,
+        brand: model.brand || d.brand,
+      };
     }
     let v = p.variants.find(
       (x) =>

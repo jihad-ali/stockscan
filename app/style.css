@@ -647,3 +647,35 @@ video {
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+.shoeFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 9px;
+  margin-bottom: 6px;
+}
+.shoeFields label {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 15px;
+}
+.shoeFields small {
+  grid-column: 1/-1;
+  color: #dc4555;
+}
+.brandChoices button {
+  padding: 0 10px;
+  font-size: 15px;
+}
+.quickSheet .pick {
+  margin-bottom: 10px;
+}
+.quickSheet .pick label {
+  margin: 0 0 5px;
+}
+.quickSheet .choices {
+  gap: 6px;
+}
+.quickSheet .countBar {
+  padding: 8px 0;
+}

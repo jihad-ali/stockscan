@@ -1,3 +1,4 @@
+import { Pick } from "./QuickEntry";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -264,7 +265,7 @@ export function Editor({
     [camera, C] = useState(""),
     [msg, M] = useState(""),
     [shared, S] = useState(false);
-  const { register, watch, getValues } = useForm<Product>({
+  const { register, watch, getValues, setValue } = useForm<Product>({
     defaultValues: initial,
   });
   const vs = p.variants,
@@ -383,17 +384,12 @@ export function Editor({
       ))}
       <article>
         <h2>بيانات الموديل</h2>
-        <label>
-          الماركة
-          <select {...register("brand")}>
-            <option value="">اختر الماركة</option>
-            {brandOptions(cfg, initial.brand).map((x) => (
-              <option key={x} value={x}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Pick
+          label="الماركة"
+          value={watch("brand") || ""}
+          change={(x) => setValue("brand", x)}
+          items={brandOptions(cfg, initial.brand)}
+        />
         {fields({ name: "اسم المنتج", model: "رقم الموديل" })}
         <details open={!quick}>
           <summary>التصنيف والتسعير</summary>

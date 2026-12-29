@@ -116,6 +116,8 @@ try {
     a: "quick",
     d: {
       brand: "Nike",
+      name: "Air Max",
+      price: "145.50",
       color: "أسود",
       size: "42",
       barcode: "000345",
@@ -131,6 +133,8 @@ try {
   const now = await post("read_stock", { s });
   const shoe = now.products.find((x) => x.brand === "Nike");
   assert.equal(now.products.length, 2);
+  assert.equal(shoe.name, "Air Max");
+  assert.equal(shoe.price, "145.50");
   assert.equal(shoe.variants[0].qty, 0);
   assert.equal(shoe.variants[0].system, "EU");
   assert.equal(now.counts[0].qty, 2);
@@ -162,6 +166,30 @@ try {
     400,
   );
   assert.equal((await post("read_stock", { s })).products.length, 2);
+  const item = shared.products.find((x) => x.id === shoe.id);
+  const edit = {
+    s,
+    k: randomUUID(),
+    a: "count",
+    r: shared.store.rev,
+    d: {
+      variant: shoe.variants[0].id,
+      barcode: "000345",
+      qty: 1,
+      session,
+      edit: { name: "Air Max 90", price: "150", version: item.version },
+    },
+  };
+  await post("apply_stock", edit);
+  await post("apply_stock", edit);
+  await post("apply_stock", { ...edit, k: randomUUID() }, 409);
+  const after = await post("read_stock", { s });
+  assert.equal(after.products.find((x) => x.id === shoe.id).price, "150.00");
+  assert.equal(after.products.find((x) => x.id === shoe.id).name, "Air Max 90");
+  assert.equal(
+    after.counts.find((c) => c.variant === shoe.variants[0].id).qty,
+    3,
+  );
   const id = await post("upload?ext=jpg", Buffer.from([255, 216, 255, 217]));
   const url = origin + "/api/file?id=" + id;
   assert.equal((await fetch(url)).status, 401);

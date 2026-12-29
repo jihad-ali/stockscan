@@ -1,4 +1,4 @@
-import { QuickEntry, SaveCount } from "./QuickEntry";
+import { QuickEntry, KnownEntry, Details } from "./QuickEntry";
 import { useRef, useEffect, useState } from "react";
 import { SwitchCamera, Flashlight, X, Undo2, ScanBarcode } from "lucide-react";
 import {
@@ -234,7 +234,12 @@ export function Scanner({
     Add(undefined);
     H(!cfg.back);
   }
-  function count(v: Variant, n: number, barcode = code) {
+  function count(
+    v: Variant,
+    n: number,
+    barcode = code,
+    edit?: Details & { version: number },
+  ) {
     if (!audio.current && cfg.sound && typeof AudioContext !== "undefined")
       audio.current = new AudioContext();
     if (!Number.isSafeInteger(n) || n < 1) {
@@ -243,7 +248,7 @@ export function Scanner({
     }
     commit(
       "count",
-      { session: session?.id, variant: v.id, qty: n, barcode },
+      { session: session?.id, variant: v.id, qty: n, barcode, edit },
       () => {
         feedback();
         next();
@@ -408,7 +413,7 @@ export function Scanner({
                         variant={selected === v.id ? "default" : "outline"}
                         onClick={() => S(v.id)}
                       >
-                        {p.brand || title(p)} • {v.color} • {v.size}
+                        {p.name || p.brand || title(p)} • {v.color} • {v.size}
                       </B>
                     ))}
                   </div>
@@ -450,9 +455,12 @@ export function Scanner({
                       : chosen.v.qty}{" "}
                     زوج
                   </p>
-                  <SaveCount
+                  <KnownEntry
                     key={chosen.v.id}
-                    save={(n) => count(chosen.v, n)}
+                    p={chosen.p}
+                    v={chosen.v}
+                    currency={cfg.currency}
+                    save={(n, edit) => count(chosen.v, n, code, edit)}
                   />
                 </>
               )}
