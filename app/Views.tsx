@@ -220,7 +220,6 @@ export function Catalog({
           p.name,
           p.brand,
           p.model,
-          p.internal,
           ...v.flatMap((x) => [x.color, x.size, x.sku, ...x.codes]),
         ]
           .join(" ")
@@ -307,7 +306,7 @@ export function Catalog({
             />
             {pick(
               "brand",
-              "الماركة",
+              "الشركة",
               ps.map((p) => p.brand),
             )}
             {pick(
@@ -327,7 +326,7 @@ export function Catalog({
             )}
             {pick(
               "size",
-              "المقاس",
+              "النمرة",
               vs.map((v) => v.size),
             )}
             {pick("state", "الحالة", [
@@ -383,7 +382,7 @@ export function Catalog({
                     if (v) bulk({ [k]: v });
                   }}
                 >
-                  {i ? "تغيير التصنيف" : "تغيير الماركة"}
+                  {i ? "تغيير التصنيف" : "تغيير الشركة"}
                 </B>
               ))}
               <B
@@ -485,16 +484,7 @@ export function Details({
           ))}
         </div>
         <p>
-          {[
-            p.brand,
-            p.model,
-            p.factory,
-            p.internal,
-            p.category,
-            p.gender,
-            p.description,
-            p.notes,
-          ]
+          {[p.brand, p.model, p.category, p.gender, p.description]
             .filter(Boolean)
             .join(" • ")}
         </p>
@@ -545,7 +535,7 @@ export function Details({
             <tr>
               <th>اللون</th>
               {sizes.map((x) => (
-                <th key={x}>{x}</th>
+                <th key={x}>{x.split(" ").slice(1).join(" ")}</th>
               ))}
               <th>المجموع</th>
             </tr>
@@ -650,7 +640,7 @@ function Logs({
           )}
           <small>
             {date(l.stamp)} •{" "}
-            {db.sessions.find((x) => x.id === l.session)?.name} {l.notes}
+            {db.sessions.find((x) => x.id === l.session)?.name}
           </small>
           {undo &&
             ["مسح", "إضافة"].includes(l.kind) &&
@@ -762,7 +752,6 @@ export function HistoryPage({
 export function Sessions({ db, go, commit }: Props) {
   const [name, A] = useState(""),
     [location, L] = useState(""),
-    [notes, N] = useState(""),
     [additive, T] = useState(false);
   return (
     <>
@@ -772,7 +761,6 @@ export function Sessions({ db, go, commit }: Props) {
           <div className="fields">
             <Field label="الاسم" value={name} on={A} />
             <Field label="الموقع" value={location} on={L} />
-            <Field label="ملاحظات" value={notes} on={N} />
           </div>
           <Select
             label="نوع الجرد"
@@ -789,7 +777,7 @@ export function Sessions({ db, go, commit }: Props) {
             onClick={() =>
               commit(
                 "start",
-                { id: uid(), name, location, notes, additive },
+                { id: uid(), name, location, notes: "", additive },
                 () => go(2),
               )
             }
@@ -823,7 +811,7 @@ export function Sessions({ db, go, commit }: Props) {
           [
             "الموديل",
             "اللون",
-            "المقاس",
+            "النمرة",
             "SKU",
             "العد",
             ...(s.status === "done" ? [] : ["الحالي", "الجديد", "الفرق"]),
@@ -841,8 +829,8 @@ export function Sessions({ db, go, commit }: Props) {
               }
             </h2>
             <p>
-              {s.additive ? "إضافي" : "كامل"} • {s.location} {s.notes} •{" "}
-              {date(s.started)} {s.ended && date(s.ended)}
+              {s.additive ? "إضافي" : "كامل"} • {s.location} • {date(s.started)}{" "}
+              {s.ended && date(s.ended)}
             </p>
             <strong>
               {total(counts)} زوج • {uniq(counts.map((x) => x.product)).length}{" "}

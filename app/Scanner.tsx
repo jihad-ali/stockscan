@@ -1,3 +1,4 @@
+import { QuickEntry, SaveCount } from "./QuickEntry";
 import { useRef, useEffect, useState } from "react";
 import { SwitchCamera, Flashlight, X, Undo2, ScanBarcode } from "lucide-react";
 import {
@@ -5,7 +6,6 @@ import {
   active,
   matches,
   blank,
-  duplicate,
   variant,
   title,
   total,
@@ -191,9 +191,8 @@ export function Scanner({
   const [code, C] = useState(initial),
     [selected, S] = useState(""),
     [qty, Q] = useState("1"),
-    [pid, P] = useState(""),
+    [adding, Add] = useState<Product>(),
     [msg, M] = useState(""),
-    [notes, N] = useState(""),
     [last, L] = useState(initial),
     [paused, H] = useState(false);
   const lock = useRef(new ScanLock()),
@@ -232,8 +231,7 @@ export function Scanner({
     C("");
     S("");
     Q("1");
-    N("");
-    P("");
+    Add(undefined);
     H(!cfg.back);
   }
   function count(v: Variant, n: number, barcode = code) {
@@ -245,7 +243,7 @@ export function Scanner({
     }
     commit(
       "count",
-      { session: session?.id, variant: v.id, qty: n, barcode, notes },
+      { session: session?.id, variant: v.id, qty: n, barcode },
       () => {
         feedback();
         next();
@@ -266,266 +264,210 @@ export function Scanner({
     const hit = matches(ps, c);
     if (cfg.auto && hit.length === 1) count(hit[0].v, 1, c);
   }
-  function add(p: Product = blank(), color = "") {
-    const v = variant(cfg.system, color, "", code);
-    go(9, { ...p, variants: [...p.variants, v] }, [], code);
+  function saved(n: number, color: string, size: string) {
+    feedback();
+    next();
+    M("تم تسجيل " + n + " • " + color + " " + size);
   }
-  const model = ps.find((x) => x.id === pid),
-    recent = ps.find((p) => p.id === op?.product) || ps[0];
   return (
     <div className="scan">
-      <article>
-        <div className="row">
-          <h2>{cfg.quick ? "الجرد السريع" : "مسح الباركود"}</h2>
-          <strong>
-            {session
-              ? total(db.counts.filter((c) => c.session === session.id)) +
-                " زوج"
-              : "إضافة مباشرة للمخزون"}
-          </strong>
-        </div>
-        {!session && <B onClick={() => go(5)}>بدء جلسة جرد</B>}
-        {!code && !paused ? (
-          <Camera on={detect} close={() => go(0)} />
-        ) : !code ? (
-          <B onClick={() => H(false)}>مسح التالي</B>
-        ) : null}
-        {msg && <p role="status">{msg}</p>}
-        {last && (
-          <p>
-            آخر رمز <bdi>{last}</bdi>
-          </p>
-        )}
-        {!code && last && (
-          <B
-            onClick={() => {
-              C(last);
-              H(false);
-            }}
-          >
-            تأكيد تكرار نفس الرمز
-          </B>
-        )}
-        {!code && (
-          <details>
-            <summary>عدّ يدوي بدون باركود</summary>
-            <Select
-              label="الموديل والمقاس"
-              value={manualVariant}
-              on={V}
-              options={[
-                ["", "اختر المتغير"],
-                ...ps.flatMap((p) =>
-                  p.variants.map((v) => [
-                    v.id,
-                    [title(p), v.color, v.size, v.sku].join(" • "),
-                  ]),
-                ),
-              ]}
-            />
-            <Field
-              label="الكمية"
-              value={qty}
-              on={Q}
-              type="number"
-              min={1}
-              inputMode="numeric"
-            />
+      {!code && (
+        <article>
+          <div className="row">
+            <h2>الجرد السريع</h2>
+            <strong>
+              {session
+                ? total(db.counts.filter((c) => c.session === session.id)) +
+                  " زوج"
+                : "إضافة مباشرة للمخزون"}
+            </strong>
+          </div>
+          {!session && <B onClick={() => go(5)}>بدء جلسة جرد</B>}
+          {!code && !paused ? (
+            <Camera on={detect} close={() => go(0)} />
+          ) : !code ? (
+            <B onClick={() => H(false)}>مسح التالي</B>
+          ) : null}
+          {msg && <p role="status">{msg}</p>}
+          {last && (
+            <p>
+              آخر رمز <bdi>{last}</bdi>
+            </p>
+          )}
+          {!code && last && (
             <B
-              disabled={!manualVariant}
               onClick={() => {
-                const v = ps
-                  .flatMap((p) => p.variants)
-                  .find((x) => x.id === manualVariant);
-                if (v) count(v, +qty, "");
+                C(last);
+                H(false);
               }}
             >
-              تسجيل يدوي
+              مسح نفس الكود مرة ثانية
             </B>
-            <B
-              onClick={() =>
-                go(9, { ...blank(), variants: [variant(cfg.system)] })
-              }
-            >
-              منتج بدون باركود
-            </B>
-          </details>
-        )}
-        {op && (
-          <div className="row">
-            <span>
-              {op.kind} • {op.snapshot.name} {op.snapshot.color}{" "}
-              {op.snapshot.size} ({op.delta})
-            </span>
-            {op.kind !== "تراجع" && (
-              <B onClick={() => commit("undo", { transaction: op.id })}>
-                <Undo2 />
-                تراجع
-              </B>
-            )}
-          </div>
-        )}
-      </article>
-      {code && (
-        <article className="sheet">
-          <bdi>{code}</bdi>
-          <h2>
-            {found.length > 1
-              ? "باركود مشترك • اختر اللون والمقاس"
-              : found.length
-                ? "تأكيد العد"
-                : "باركود جديد"}
-          </h2>
-          {found.length > 1 && (
-            <div className="row">
-              {found.map(({ p, v }) => (
-                <B
-                  key={v.id}
-                  variant={selected === v.id ? "default" : "outline"}
-                  onClick={() => S(v.id)}
-                >
-                  {title(p)} • {v.color} {v.system} {v.size}
-                </B>
-              ))}
-            </div>
           )}
-          {chosen && (
-            <>
-              <div className="row">
-                <PhotoView
-                  path={
-                    chosen.p.images.find((i) => i.color === chosen.v.color)
-                      ?.path || chosen.p.images[0]?.path
-                  }
-                />
-                <strong>
-                  {title(chosen.p)} • {chosen.v.color} {chosen.v.size}
-                </strong>
-                الكمية{" "}
-                {session
-                  ? db.counts.find(
-                      (c) =>
-                        c.session === session.id && c.variant === chosen.v.id,
-                    )?.qty || 0
-                  : chosen.v.qty}
-              </div>
-              <div className="row">
-                <B variant="success" onClick={() => count(chosen.v, 1)}>
-                  إضافة زوج +1
-                </B>
-                <Field
-                  label="الكمية"
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={qty}
-                  on={Q}
-                />
-                <B variant="default" onClick={() => count(chosen.v, +qty)}>
-                  تسجيل {qty}
-                </B>
-              </div>
-              <Field label="ملاحظات" value={notes} on={N} />
-              <B onClick={() => go(9, chosen.p, [], code)}>
-                تعديل وإضافة صور
-              </B>{" "}
-              <B onClick={() => add(chosen.p, chosen.v.color)}>مقاس جديد</B>{" "}
-              <B onClick={() => add(chosen.p)}>لون جديد</B>
-            </>
-          )}
-          {!found.length && (
-            <div className="row">
-              <B variant="default" onClick={() => add()}>
-                إنشاء موديل جديد
+          {!code && (
+            <details>
+              <summary>عدّ يدوي بدون باركود</summary>
+              <Select
+                label="الموديل والنمرة"
+                value={manualVariant}
+                on={V}
+                options={[
+                  ["", "اختر المتغير"],
+                  ...ps.flatMap((p) =>
+                    p.variants.map((v) => [
+                      v.id,
+                      [title(p), v.color, v.size, v.sku].join(" • "),
+                    ]),
+                  ),
+                ]}
+              />
+              <Field
+                label="الكمية"
+                value={qty}
+                on={Q}
+                type="number"
+                min={1}
+                inputMode="numeric"
+              />
+              <B
+                disabled={!manualVariant}
+                onClick={() => {
+                  const v = ps
+                    .flatMap((p) => p.variants)
+                    .find((x) => x.id === manualVariant);
+                  if (v) count(v, +qty, "");
+                }}
+              >
+                تسجيل يدوي
               </B>
               <B
                 onClick={() =>
-                  commit(
-                    "save",
-                    {
-                      ...blank(),
-                      variants: [
-                        {
-                          ...variant(cfg.system, "", "", code),
-                          sku: "TMP-" + crypto.randomUUID(),
-                        },
-                      ],
-                    },
-                    next,
-                  )
+                  go(9, { ...blank(), variants: [variant(cfg.system)] })
                 }
               >
-                حفظ مؤقت واستكمال لاحقاً
+                منتج بدون باركود
               </B>
-              {recent && (
-                <>
-                  <B onClick={() => add(recent)}>نفس الموديل</B>
-                  <B
-                    onClick={() =>
-                      add(
-                        recent,
-                        op?.snapshot.color || recent.variants[0]?.color,
-                      )
-                    }
-                  >
-                    نفس اللون
-                  </B>
-                  <B
-                    onClick={() => add({ ...duplicate(recent), variants: [] })}
-                  >
-                    نسخ آخر منتج
-                  </B>
-                </>
+            </details>
+          )}
+          {op && (
+            <div className="row">
+              <span>
+                {op.kind} • {op.snapshot.name} {op.snapshot.color}{" "}
+                {op.snapshot.size} ({op.delta})
+              </span>
+              {op.kind !== "تراجع" && (
+                <B onClick={() => commit("undo", { transaction: op.id })}>
+                  <Undo2 />
+                  تراجع
+                </B>
               )}
             </div>
           )}
-          <Select
-            label="ربط بموديل موجود"
-            value={pid}
-            on={P}
-            options={[["", "اختر الموديل"], ...ps.map((p) => [p.id, title(p)])]}
-          />
-          {model && (
-            <div className="row">
-              {model.variants.map((v) => (
-                <B
-                  key={v.id}
-                  onClick={() =>
-                    go(
-                      9,
-                      {
-                        ...model,
-                        variants: model.variants.map((x) =>
-                          x === v
-                            ? {
-                                ...v,
-                                codes: Array.from(new Set([...v.codes, code])),
-                              }
-                            : x,
-                        ),
-                      },
-                      [],
-                      code,
-                    )
-                  }
-                >
-                  {v.color} {v.size}
-                </B>
-              ))}
-              <B onClick={() => add(model, model.variants[0]?.color)}>
-                إضافة مقاس
-              </B>
-              <B onClick={() => add(model)}>إضافة لون</B>
-            </div>
+        </article>
+      )}
+      {code && (
+        <article className="sheet quickSheet">
+          <div className="quickHead">
+            <bdi>{code}</bdi>
+            <B
+              aria-label="إلغاء المسح"
+              onClick={() => {
+                next();
+                H(false);
+              }}
+            >
+              <X />
+            </B>
+          </div>
+          {!found.length || adding ? (
+            <>
+              <QuickEntry
+                key={code + (adding?.id || "")}
+                config={cfg}
+                products={ps}
+                model={adding}
+                save={(entry, n) =>
+                  commit(
+                    "quick",
+                    { ...entry, session: session?.id, barcode: code, qty: n },
+                    () => saved(n, entry.color, entry.size),
+                  )
+                }
+              />
+              {adding && <B onClick={() => Add(undefined)}>رجوع</B>}
+            </>
+          ) : (
+            <>
+              {found.length > 1 && (
+                <>
+                  <h2>اختر اللون والنمرة</h2>
+                  <div className="row">
+                    {found.map(({ p, v }) => (
+                      <B
+                        key={v.id}
+                        variant={selected === v.id ? "default" : "outline"}
+                        onClick={() => S(v.id)}
+                      >
+                        {p.brand || title(p)} • {v.color} • {v.size}
+                      </B>
+                    ))}
+                  </div>
+                </>
+              )}
+              {chosen && (
+                <>
+                  <div className="known">
+                    {chosen.p.images.length > 0 && (
+                      <PhotoView
+                        path={
+                          chosen.p.images.find(
+                            (i) => i.color === chosen.v.color,
+                          )?.path || chosen.p.images[0].path
+                        }
+                      />
+                    )}
+                    <div>
+                      <small>الشركة</small>
+                      <strong>{chosen.p.brand || title(chosen.p)}</strong>
+                    </div>
+                    <div>
+                      <small>اللون</small>
+                      <strong>{chosen.v.color || "—"}</strong>
+                    </div>
+                    <div>
+                      <small>النمرة</small>
+                      <strong>{chosen.v.size || "—"}</strong>
+                    </div>
+                  </div>
+                  <p>
+                    {session ? "المعدود في الجلسة" : "المخزون الحالي"} •{" "}
+                    {session
+                      ? db.counts.find(
+                          (c) =>
+                            c.session === session.id &&
+                            c.variant === chosen.v.id,
+                        )?.qty || 0
+                      : chosen.v.qty}{" "}
+                    زوج
+                  </p>
+                  <SaveCount
+                    key={chosen.v.id}
+                    save={(n) => count(chosen.v, n)}
+                  />
+                </>
+              )}
+              <div className="row">
+                {(chosen || new Set(found.map((x) => x.p.id)).size === 1) && (
+                  <B onClick={() => Add(chosen?.p || found[0].p)}>
+                    + لون أو نمرة
+                  </B>
+                )}
+                {chosen && (
+                  <B onClick={() => go(9, chosen.p, [], code)}>تعديل المنتج</B>
+                )}
+              </div>
+            </>
           )}
-          <B
-            onClick={() => {
-              next();
-              H(false);
-            }}
-          >
-            مسح التالي
-          </B>
         </article>
       )}
     </div>

@@ -100,6 +100,68 @@ try {
       .length,
     1,
   );
+
+  const session = randomUUID();
+  await post("apply_stock", {
+    s,
+    k: randomUUID(),
+    r: snap.store.rev,
+    a: "start",
+    d: { id: session, name: "تجربة", additive: false },
+  });
+  const quick = {
+    s,
+    k: randomUUID(),
+    r: snap.store.rev + 1,
+    a: "quick",
+    d: {
+      brand: "Nike",
+      color: "أسود",
+      size: "42",
+      barcode: "000345",
+      qty: 1,
+      session,
+    },
+  };
+  await Promise.all([
+    post("apply_stock", quick),
+    post("apply_stock", { ...quick, k: randomUUID() }),
+    post("apply_stock", quick),
+  ]);
+  const now = await post("read_stock", { s });
+  const shoe = now.products.find((x) => x.brand === "Nike");
+  assert.equal(now.products.length, 2);
+  assert.equal(shoe.variants[0].qty, 0);
+  assert.equal(shoe.variants[0].system, "EU");
+  assert.equal(now.counts[0].qty, 2);
+  const more = {
+    ...quick,
+    k: randomUUID(),
+    d: { ...quick.d, product: shoe.id, size: "43", qty: 2 },
+  };
+  await post("apply_stock", more);
+  await post(
+    "apply_stock",
+    { ...more, k: randomUUID(), d: { ...more.d, session: undefined } },
+    409,
+  );
+  const shared = await post("read_stock", { s });
+  assert.equal(
+    shared.products.find((x) => x.id === shoe.id).variants.length,
+    2,
+  );
+  assert.equal(shared.counts.length, 2);
+  await post(
+    "apply_stock",
+    { ...quick, k: randomUUID(), d: { ...quick.d, color: "أبيض" } },
+    409,
+  );
+  await post(
+    "apply_stock",
+    { ...quick, k: randomUUID(), d: { ...quick.d, brand: "" } },
+    400,
+  );
+  assert.equal((await post("read_stock", { s })).products.length, 2);
   const id = await post("upload?ext=jpg", Buffer.from([255, 216, 255, 217]));
   const url = origin + "/api/file?id=" + id;
   assert.equal((await fetch(url)).status, 401);

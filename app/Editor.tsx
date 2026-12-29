@@ -66,7 +66,6 @@ export function Preferences({
           phone: "الهاتف",
           address: "العنوان",
           currency: "العملة",
-          notes: "ملاحظات",
         })}
         <PhotoView path={v.logo} />
         <Uploader
@@ -97,16 +96,15 @@ export function Preferences({
             <h2>المقاسات والأصناف</h2>
             <p>
               افصل القيم بفواصل. متغيرات SKU المتاحة{" "}
-              <bdi>{"{model} {color} {size} {system} {id}"}</bdi>
+              <bdi>{"{model} {color} {size} {id}"}</bdi>
             </p>
             {fields({
-              system: "نظام المقاس",
               men: "رجالي",
               women: "نسائي",
               kids: "أطفال",
               prefix: "بادئة SKU",
               format: "صيغة SKU",
-              brands: "الماركات",
+              brands: "الشركات",
               colors: "الألوان",
               categories: "التصنيفات",
               location: "اسم موقع Shopify بالضبط",
@@ -127,7 +125,6 @@ export function Preferences({
               sound: "صوت المسح",
               vibrate: "الاهتزاز",
               back: "العودة للكاميرا تلقائياً",
-              quick: "النموذج السريع",
               auto: "تسجيل زوج تلقائياً للرمز الفريد بعد التحقق من نظام المتجر",
               multi: "عدة مواقع في Shopify • فصل الكميات",
             }).map(([k, label]) => (
@@ -213,7 +210,7 @@ export function Editor({
   done,
 }: Props & { initial: Product; scan: string; queue: string[]; done: Nav }) {
   const cfg = db.store.settings,
-    quick = !!scan && cfg.quick;
+    quick = !!scan;
   const [rev] = useState(db.store.rev),
     [p, P] = useState(initial),
     [camera, C] = useState(""),
@@ -277,6 +274,7 @@ export function Editor({
     )
       return M("عُدّل المنتج على جهاز آخر. أعد فتحه قبل الحفظ.");
     const data = {
+      ...initial,
       ...getValues(),
       variants: vs.map((v) => ({
         ...v,
@@ -329,7 +327,6 @@ export function Editor({
           ...known.map((v) => v.size),
           ...split(cfg.men + "," + cfg.women + "," + cfg.kids),
         ]),
-        system: ["EU", "US", "UK"],
       }).map(([k, list]) => (
         <datalist id={k + "List"} key={k}>
           {list.map((x) => (
@@ -339,17 +336,12 @@ export function Editor({
       ))}
       <article>
         <h2>بيانات الموديل</h2>
-        {fields({ name: "اسم المنتج", model: "رقم الموديل" })}
+        {fields({ brand: "الشركة", name: "اسم المنتج", model: "رقم الموديل" })}
         <details open={!quick}>
           <summary>التصنيف والتسعير</summary>
           {fields({
-            brand: "الماركة",
             category: "التصنيف",
-            factory: "كود المصنع",
-            internal: "الكود الداخلي",
-            taxonomy: "Shopify taxonomy ID",
             description: "الوصف",
-            notes: "ملاحظات",
           })}
           <label>
             الفئة
@@ -466,13 +458,13 @@ export function Editor({
             key={v.id}
           >
             <summary>
-              {v.color || "لون"} • {v.system} {v.size || "مقاس"} × {v.qty}
+              {v.color || "لون"} • {v.size || "نمرة"} × {v.qty}
             </summary>
             <div className="fields">
-              {(["color", "size", "system"] as const).map((k, i) => (
+              {(["color", "size"] as const).map((k, i) => (
                 <Field
                   key={k}
-                  label={["اللون", "المقاس", "النظام"][i]}
+                  label={["اللون", "النمرة"][i]}
                   list={k + "List"}
                   value={v[k]}
                   on={(x) => set(v.id, { [k]: x })}

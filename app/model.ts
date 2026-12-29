@@ -106,6 +106,7 @@ export type Snapshot = {
   }[];
 };
 export type Action =
+  | "quick"
   | "save"
   | "store"
   | "start"
@@ -234,9 +235,9 @@ export const sku = (p: Product, v: Variant, c: Config) =>
 export const requirements = {
   name: "اسم المنتج",
   color: "اللون",
-  size: "المقاس",
+  size: "النمرة",
   sku: "SKU",
-  brand: "الماركة",
+  brand: "الشركة",
   category: "التصنيف",
   price: "سعر البيع",
   image: "الصورة",

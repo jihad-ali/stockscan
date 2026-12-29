@@ -1,3 +1,4 @@
+import { scan } from "../../server/quick";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import nodemailer from "nodemailer";
@@ -216,6 +217,10 @@ export async function POST(req: NextRequest, { params }: Route) {
               d: z.record(z.string(), z.unknown()),
             })
             .parse(body);
+          if (a === "quick" || a === "count") {
+            await scan(c, s, k, a, d);
+            return json(true);
+          }
           await c.query("select apply_stock($1,$2,$3,$4,$5)", [
             s,
             r,

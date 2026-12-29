@@ -469,7 +469,7 @@ video {
     z-index: 14;
   }
   .variant .fields {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (min-width: 800px) {
@@ -549,5 +549,101 @@ video {
   }
   footer {
     bottom: 15px;
+  }
+}
+
+.quickSheet {
+  max-height: 92dvh;
+  border-radius: 22px;
+  padding: 16px;
+}
+.quickHead,
+.known,
+.countBar,
+.stepper,
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quickHead {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.quickHead bdi {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+.known {
+  justify-content: space-evenly;
+  text-align: center;
+  padding: 18px 0;
+  background: var(--bg);
+  border-radius: 16px;
+}
+.known strong {
+  font-size: 21px;
+}
+.pick {
+  margin-bottom: 14px;
+}
+.pick label {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 16px;
+}
+.choices {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.choices button {
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 0 15px;
+  min-width: 46px;
+  flex: none;
+  font-weight: 600;
+}
+.choices [aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--panel);
+}
+.countBar {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 12px 0;
+  gap: 12px;
+}
+.countBar > .btn {
+  flex: 1;
+  min-height: 54px;
+  font-size: 17px;
+}
+.stepper {
+  gap: 2px;
+  direction: ltr;
+  max-width: 48%;
+}
+.stepper input {
+  width: 50px;
+  text-align: center;
+  padding: 4px;
+  font-size: 18px;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.stepper .btn {
+  padding: 10px;
+  min-width: 44px;
+}
+@media (max-width: 799px) {
+  .quickSheet {
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
